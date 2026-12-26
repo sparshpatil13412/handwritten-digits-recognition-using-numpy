@@ -72,8 +72,14 @@ class DigitClassifier():
         self.batch_size = batch_size
     
     def forward(self, X, y):
+        #Applying Inverted Dropout Method
+        self.rng = np.random.default_rng(42)
         self.Z1 = np.dot(self.W1.T, X) + self.b1
         self.A1 = ReLU(self.Z1)
+        keep_prob = 0.2
+        d1 = self.rng.random(self.A1.shape) < keep_prob
+        self.M1 = d1 / keep_prob
+        self.A1 *= self.M1
 
         self.Z2 = np.dot(self.W2.T, self.A1) + self.b2
         self.A2 = tanh(self.Z2)
@@ -82,7 +88,6 @@ class DigitClassifier():
         self.A3 = softmax(self.Z3)
 
         cost = loss(y, self.A3)
-
         return cost
 
     def backward(self, X, y):
@@ -97,6 +102,7 @@ class DigitClassifier():
         self.db2 = (1 / m) * np.sum(self.dZ2, axis=1, keepdims=True)
 
         self.dA1 = np.dot(self.W2, self.dZ2)
+        self.dA1 *= self.M1
         self.dZ1 = self.dA1 * (self.Z1 > 0)
         self.dW1 = (1 / m) * np.dot(X, self.dZ1.T)
         self.db1 = (1 / m) * np.sum(self.dZ1, axis=1, keepdims=True)
@@ -160,7 +166,7 @@ class DigitClassifier():
 layer1 = 196
 layer2 = 32
 learning_rate = 0.001
-epochs = 300
+epochs = 1000
 batch_size = 32
 model = DigitClassifier(X_train, y_train, layer1, layer2, learning_rate, epochs, batch_size)
 
